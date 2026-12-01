@@ -185,8 +185,9 @@ callbacks = [
 
     # Stop training if validation loss stops improving
     tf.keras.callbacks.EarlyStopping(
-        monitor="val_loss",
-        patience=7, 
+        monitor="avalanche_F1",
+        mode="max",
+        patience=10, 
         restore_best_weights=True,
         verbose=1
     ),
@@ -194,16 +195,18 @@ callbacks = [
     # Save the best model
     tf.keras.callbacks.ModelCheckpoint(
         filepath="best_seismic_model.keras",
-        monitor="val_loss",
+        monitor="avalanche_F1",
+        mode="max",
         save_best_only=True,
         verbose=1
     ),
 
     # Reduce learning rate when progress plateaus
     tf.keras.callbacks.ReduceLROnPlateau(
-        monitor="val_loss",
+        monitor="avalanche_F1",
+        mode="max",
         factor=0.5, 
-        patience=3,
+        patience=7,
         min_lr=0.00001,
         verbose=1
     )
@@ -255,13 +258,17 @@ history = model.fit(
     batch_size=32,
     validation_split=0.2,
     class_weight=class_weight,
-    #callbacks=callbacks
+    callbacks=callbacks,
 )
 
 # Evaluate model
-loss, accuracy = model.evaluate(test_windows, test_labels)
+loss, accuracy, noise_F1, avalanche_F1, earthquake_F1 = model.evaluate(test_windows, test_labels)
 
 print("Test accuracy:", accuracy)
+print("Loss:", loss)
+print("Avalanche F1:", avalanche_F1)
+print("Earthquake F1:", earthquake_F1)
+print("Noise F1:", noise_F1)
 
 # Evaluate model based on class not accuracy
 pred = model.predict(test_windows).argmax(axis=1)
