@@ -59,11 +59,13 @@ with open("ava_files.txt", "r") as text:
 random.shuffle(ava_files)
 
 # Split up avalanche data into training and testing sets
-ava_train_set = ava_files[0:int(0.8*len(ava_files))]
-ava_test_set = ava_files[int(0.8*len(ava_files)):]
+ava_train_set = ava_files[0:int(0.7*len(ava_files))]
+ava_test_set = ava_files[int(0.7*len(ava_files)):int(0.9*len(ava_files))]
+ava_val_set = ava_files[int(0.9*len(ava_files)):]
 
 print(f"# of avalanche training files: {len(ava_train_set)}")
 print(f"# of avalanche testing files: {len(ava_test_set)}")
+print(f"# of avalanche validation files: {len(ava_val_set)}\n")
 
 eq_files = []
 with open("eq_files.txt", "r") as text:
@@ -73,11 +75,13 @@ with open("eq_files.txt", "r") as text:
 random.shuffle(eq_files)
 
 # Split up earthquake data into training and testing sets
-eq_train_set = eq_files[0:int(0.8*len(eq_files))]
-eq_test_set = eq_files[int(0.8*len(eq_files)):]
+eq_train_set = eq_files[0:int(0.7*len(eq_files))]
+eq_test_set = eq_files[int(0.7*len(eq_files)):int(0.9*len(eq_files))]
+eq_val_set = eq_files[int(0.9*len(eq_files)):]
 
 print(f"# of earthquake training files: {len(eq_train_set)}")
 print(f"# of earthquake testing files: {len(eq_test_set)}")
+print(f"# of earthquake validation files: {len(eq_val_set)}\n")
 
 noise_files = []
 with open("noise_files.txt", "r") as text:
@@ -87,12 +91,13 @@ with open("noise_files.txt", "r") as text:
 random.shuffle(noise_files)
 
 # Split up noise data into training and testing sets
-noise_train_set = noise_files[0:int(0.8*len(noise_files))]
-noise_test_set = noise_files[int(0.8*len(noise_files)):]
+noise_train_set = noise_files[0:int(0.7*len(noise_files))]
+noise_test_set = noise_files[int(0.7*len(noise_files)):int(0.9*len(noise_files))]
+noise_val_set = noise_files[int(0.9*len(noise_files)):]
 
 print(f"# of noise training files: {len(noise_train_set)}")
 print(f"# of noise testing files: {len(noise_test_set)}")
-
+print(f"# of noise validation files: {len(noise_val_set)}")
 
 # Acquire training data from all three sets
 ava_train_data, ava_train_samplerate = [], []
@@ -131,6 +136,25 @@ for file in noise_test_set:
     [data, samplerate] = load_mseed(file)
     noise_test_data.append(data)
     noise_test_samplerate.append(samplerate)
+
+# Acquire validation data from all three sets
+ava_val_data, ava_val_samplerate = [], []
+for file in ava_val_set:
+    [data, samplerate] = load_mseed(file)
+    ava_val_data.append(data)
+    ava_val_samplerate.append(samplerate)
+
+eq_val_data, eq_val_samplerate = [], []
+for file in eq_val_set:
+    [data, samplerate] = load_mseed(file)
+    eq_val_data.append(data)
+    eq_val_samplerate.append(samplerate)
+
+noise_val_data, noise_val_samplerate = [], []
+for file in noise_val_set:
+    [data, samplerate] = load_mseed(file)
+    noise_val_data.append(data)
+    noise_val_samplerate.append(samplerate)
 
 
 # Create windows of training data
@@ -174,6 +198,28 @@ for i in range(len(noise_test_data)):
 
 test_windows = np.array(test_windows, dtype=np.float32)
 test_labels = np.array(test_labels, dtype=np.int32)
+
+# Create windows of validation data
+val_windows, val_labels = [],[]
+for i in range(len(ava_val_data)):
+    windows = create_windows(ava_val_data[i])
+    for window in windows:
+        val_windows.append(window)
+        val_labels.append(AVA_LABEL)
+for i in range(len(eq_val_data)):
+    windows = create_windows(eq_val_data[i])
+    for window in windows:
+        val_windows.append(window)
+        val_labels.append(EQ_LABEL)
+for i in range(len(noise_val_data)):
+    windows = create_windows(noise_val_data[i])
+    for window in windows:
+        val_windows.append(window)
+        val_labels.append(NOISE_LABEL)
+
+val_windows = np.array(val_windows, dtype=np.float32)
+val_labels = np.array(val_labels, dtype=np.int32)
+
 
 # Implement Class Imbalance
 w = compute_class_weight('balanced', classes=np.unique(train_labels), y=train_labels)
@@ -256,7 +302,7 @@ history = model.fit(
     train_labels,
     epochs=100,
     batch_size=32,
-    validation_split=0.2,
+    validation_data=(val_windows,val_labels),
     class_weight=class_weight,
     callbacks=callbacks,
 )
