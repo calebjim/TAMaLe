@@ -101,6 +101,7 @@ print(f"# of noise training files: {len(noise_train_set)}")
 print(f"# of noise testing files: {len(noise_test_set)}")
 print(f"# of noise validation files: {len(noise_val_set)}")
 
+
 # Acquire training data from all three sets
 ava_train_data, ava_train_samplerate = [], []
 for file in ava_train_set:
@@ -158,6 +159,11 @@ for file in noise_val_set:
     noise_val_data.append(data)
     noise_val_samplerate.append(samplerate)
 
+# Verify all sample rates are the same
+all_rates = set(ava_train_samplerate + eq_train_samplerate + noise_train_samplerate
+                + ava_test_samplerate + eq_test_samplerate + noise_test_samplerate
+                + ava_val_samplerate + eq_val_samplerate + noise_val_samplerate)
+print("\nSample rates in data:", all_rates)
 
 # Create windows of training data
 train_windows, train_labels = [],[]
@@ -233,7 +239,7 @@ callbacks = [
 
     # Stop training if validation loss stops improving
     tf.keras.callbacks.EarlyStopping(
-        monitor="avalanche_F1",
+        monitor="val_avalanche_F1",
         mode="max",
         patience=10, 
         restore_best_weights=True,
@@ -243,7 +249,7 @@ callbacks = [
     # Save the best model
     tf.keras.callbacks.ModelCheckpoint(
         filepath="seismic_model.keras",
-        monitor="avalanche_F1",
+        monitor="val_avalanche_F1",
         mode="max",
         save_best_only=True,
         verbose=1
@@ -251,7 +257,7 @@ callbacks = [
 
     # Reduce learning rate when progress plateaus
     tf.keras.callbacks.ReduceLROnPlateau(
-        monitor="avalanche_F1",
+        monitor="val_avalanche_F1",
         mode="max",
         factor=0.5, 
         patience=7,

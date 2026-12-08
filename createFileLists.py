@@ -4,15 +4,15 @@ import numpy as np
 from obspy import read
 
 # Path to .mseed files (using CS for now because CT has three sensors)
-dir_path1 = "dischma_data/season_2020_21/CS"
-dir_path2 = "dischma_data/season_2021_22/CS"
+dir_path1 = "data/dischma_data/season_2020_21/CS"
+dir_path2 = "data/dischma_data/season_2021_22/CS"
 
 # Create list of .mseed files
 file_list1 = sorted(os.listdir(dir_path1))
 file_list2 = sorted(os.listdir(dir_path2))
 
 # Load labels.csv file
-csv_labels = pd.read_csv("dischma_data/labels.csv")
+csv_labels = pd.read_csv("data/dischma_data/labels.csv")
 
 # Creates one long list of all file pathes that are accounted for in labels.csv
 file_path = []
