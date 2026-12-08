@@ -1,5 +1,6 @@
 import tensorflow as tf
 import numpy as np
+import matplotlib.pyplot as plt
 import obspy
 from sklearn.model_selection import train_test_split
 from sklearn.utils.class_weight import compute_class_weight
@@ -7,8 +8,9 @@ from sklearn.metrics import classification_report, confusion_matrix
 import random
 import metrics as m
 
+EPOCHS = 5
 WINDOW_SIZE = 10000
-WINDOW_CROSSOVER = 0.3
+WINDOW_CROSSOVER = 0.0
 TEST_SIZE = 0.2 # percentage of data to test with (rest will train model)
 random.seed(42)
 
@@ -240,7 +242,7 @@ callbacks = [
     
     # Save the best model
     tf.keras.callbacks.ModelCheckpoint(
-        filepath="best_seismic_model.keras",
+        filepath="seismic_model.keras",
         monitor="avalanche_F1",
         mode="max",
         save_best_only=True,
@@ -300,7 +302,7 @@ model.compile(
 history = model.fit(
     train_windows,
     train_labels,
-    epochs=100,
+    epochs=EPOCHS,
     batch_size=32,
     validation_data=(val_windows,val_labels),
     class_weight=class_weight,
@@ -322,16 +324,21 @@ pred = model.predict(test_windows).argmax(axis=1)
 print(classification_report(test_labels, pred, target_names=['Noise', 'Avalanche', 'Earthquake']))
 print(confusion_matrix(test_labels,pred))
 
-"""
-# Convert to tensorflow lite
-converter = tf.lite.TFLiteConverter.from_keras_model(model)
+# Plot F1 metrics over epochs
+f1_names = [k for k in history.history if k.endswith("_F1") and not k.startswith("val_")]
 
-converter.optimixations = [
-        tf.lite.Optimize.DEFAULT
-    ]
+plt.figure(figsize=(8,5))
+for name in f1_names:
+    line, = plt.plot(history.history[name], label=f"train {name}")
+    plt.plot(history.history[f"val_{name}"], "--", color=line.get_color(), label=f"val {name}")
 
-tflite_model = converter.convert()
-
-with open("seismic_classifier.tflite", "wb") as file:
-    file.write(tflite_model)
-"""
+train_plot = "f1Graph.png"
+plt.xlabel("Epoch")
+plt.ylabel("F1")
+plt.ylim(0, 1)
+plt.title("F1 per class over training")
+plt.legend()
+plt.grid(alpha=0.3)
+plt.savefig(train_plot, dpi=150, bbox_inches="tight")
+plt.close()
+print(f"Saved training plot to {train_plot}")
